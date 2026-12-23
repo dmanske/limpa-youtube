@@ -21,6 +21,8 @@ import {
   inicialDoCanal,
   mantidosDoBackup,
   resumoAssuntos,
+  temAssuntos,
+  textoDecisao,
   textoInscritos,
   textoUltimoVideo,
   vistosDoCanal,
@@ -31,6 +33,8 @@ import {
 } from './logica';
 
 const CLASSIFICACAO: Classificacao = dadosAssuntos;
+/** A versão pública não traz assuntos: playlists e "Vale olhar" ficam escondidos. */
+const COM_ASSUNTOS = temAssuntos(CLASSIFICACAO);
 
 const OPCOES_PARADO = [
   { dias: 0, rotulo: 'Qualquer data' },
@@ -285,12 +289,11 @@ export function App(): JSX.Element {
       const alvo = new Set(ids);
       const atingidos = canaisRef.current.filter((c) => alvo.has(c.channelId));
       if (atingidos.length === 0) return;
-      const quantos =
-        atingidos.length === 1
-          ? (atingidos[0]?.name ?? '1 canal')
-          : `${atingidos.length.toLocaleString('pt-BR')} canais`;
       setUltima({
-        texto: `${quantos} foi para "${ROTULO_DESTINO[estado]}".`,
+        texto: textoDecisao(
+          atingidos.map((c) => c.name),
+          ROTULO_DESTINO[estado],
+        ),
         anteriores: atingidos.map((c) => ({ id: c.channelId, estado: estadoDe(c) })),
       });
       void aplicar(new Map(ids.map((id) => [id, estado])));
@@ -450,15 +453,17 @@ export function App(): JSX.Element {
           <button type="button" onClick={operacoes.lerHistorico} disabled={ocupado}>
             Ler meu histórico
           </button>
-          <button
-            type="button"
-            onClick={() => setConfirmaPlaylist('todas')}
-            disabled={ocupado || gruposPlaylist.length === 0}
-          >
-            {jaCriadas >= gruposPlaylist.length
-              ? 'Atualizar todas as playlists'
-              : 'Fazer todas as playlists'}
-          </button>
+          {COM_ASSUNTOS && (
+            <button
+              type="button"
+              onClick={() => setConfirmaPlaylist('todas')}
+              disabled={ocupado || gruposPlaylist.length === 0}
+            >
+              {jaCriadas >= gruposPlaylist.length
+                ? 'Atualizar todas as playlists'
+                : 'Fazer todas as playlists'}
+            </button>
+          )}
         </div>
       </header>
 
@@ -476,7 +481,8 @@ export function App(): JSX.Element {
             {botaoVisao({ tipo: 'todos' }, 'A conferir', conferir.length)}
             {botaoVisao({ tipo: 'assistidos' }, 'Assisti ultimamente', totalAssistidos)}
             {botaoVisao({ tipo: 'ia' }, 'Tudo sobre IA', totalIA)}
-            {botaoVisao({ tipo: 'olhar' }, 'Vale olhar', totalOlhar)}
+            {CLASSIFICACAO.valeOlhar.length > 0 &&
+              botaoVisao({ tipo: 'olhar' }, 'Vale olhar', totalOlhar)}
             <hr />
             {botaoVisao({ tipo: 'marcados' }, 'Para tirar', canaisMarcados.length)}
             {botaoVisao({ tipo: 'mantidos' }, 'Vou manter', totalMantidos)}
@@ -515,12 +521,14 @@ export function App(): JSX.Element {
               <li>
                 &quot;Checar atividade&quot; traz a foto e a data do último vídeo de cada canal.
               </li>
-              <li>
-                &quot;Fazer todas as playlists&quot; cria uma playlist privada por assunto, com o
-                vídeo mais recente de cada canal, menos os de &quot;Para tirar&quot;. Depois, o
-                mesmo botão acrescenta o que for novo, sem repetir vídeo. Num assunto aberto, o
-                botão faz só aquele. Nada se atualiza sozinho.
-              </li>
+              {COM_ASSUNTOS && (
+                <li>
+                  &quot;Fazer todas as playlists&quot; cria uma playlist privada por assunto, com o
+                  vídeo mais recente de cada canal, menos os de &quot;Para tirar&quot;. Depois, o
+                  mesmo botão acrescenta o que for novo, sem repetir vídeo. Num assunto aberto, o
+                  botão faz só aquele. Nada se atualiza sozinho.
+                </li>
+              )}
               <li>
                 &quot;Começar do zero&quot; lê a lista inteira e troca a lista salva pelo que veio
                 do YouTube, sem cancelar nada. Você perde as marcações, com backup salvo antes, e as
@@ -580,7 +588,7 @@ export function App(): JSX.Element {
                   Abrir playlist
                 </button>
               )}
-              {assuntoAberto !== null && (
+              {COM_ASSUNTOS && assuntoAberto !== null && (
                 <button
                   type="button"
                   onClick={() => setConfirmaPlaylist('uma')}

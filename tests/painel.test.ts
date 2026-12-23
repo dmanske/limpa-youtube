@@ -10,7 +10,10 @@ import {
   vistosDoCanal,
   type Classificacao,
   type Filtros,
+  temAssuntos,
+  textoDecisao,
 } from '../src/painel/logica';
+import publicada from '../src/painel/assuntos.json';
 import type { Channel } from '../src/shared/types';
 
 const AGORA = 1_800_000_000_000;
@@ -200,5 +203,23 @@ describe('textos', () => {
     expect(textoUltimoVideo(canal('a', { enrichmentStatus: 'ok', videoCount: 30 }), AGORA)).toBe(
       'a checar',
     );
+  });
+});
+
+describe('versão sem assuntos prontos', () => {
+  it('só mostra o que depende de assunto quando há canal classificado', () => {
+    expect(temAssuntos({ assuntos: {}, valeOlhar: [] })).toBe(false);
+    expect(temAssuntos(CLASSIFICACAO)).toBe(true);
+  });
+  it('a classificação publicada não tem assuntos nem canais para olhar', () => {
+    expect(temAssuntos(publicada)).toBe(false);
+    expect(publicada.valeOlhar).toEqual([]);
+  });
+});
+
+describe('aviso da última decisão', () => {
+  it('concorda com 1 canal e com vários', () => {
+    expect(textoDecisao(['Bolos'], 'Para tirar')).toBe('Bolos foi para "Para tirar".');
+    expect(textoDecisao(['a', 'b'], 'Vou manter')).toBe('2 canais foram para "Vou manter".');
   });
 });

@@ -41,6 +41,18 @@ function normalizar(texto: string | undefined): string {
     .toLowerCase();
 }
 
+/** Há canais classificados por assunto? Sem eles, playlists por assunto não fazem sentido. */
+export function temAssuntos(classificacao: Classificacao): boolean {
+  return Object.keys(classificacao.assuntos).length > 0;
+}
+
+/** Aviso do rodapé depois de "Tirar", "Manter" ou "Voltar para a lista". */
+export function textoDecisao(nomes: string[], destino: string): string {
+  return nomes.length === 1
+    ? `${nomes[0]} foi para "${destino}".`
+    : `${nomes.length.toLocaleString('pt-BR')} canais foram para "${destino}".`;
+}
+
 export function assuntoDe(canal: Channel, classificacao: Classificacao): string {
   return classificacao.assuntos[canal.channelId] ?? SEM_ASSUNTO;
 }
